@@ -1,0 +1,192 @@
+{
+  "info": {
+    "name": "Sistema de Reservas - Evaluacion 04",
+    "description": "Coleccion de pruebas del sistema de reservas (microservicios). Todas las peticiones pasan por el API Gateway (http://localhost:8080). Incluye CRUD de clientes, servicios y reservas, comunicacion entre microservicios y prueba del Circuit Breaker.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gateway", "value": "http://localhost:8080" },
+    { "key": "eureka", "value": "http://localhost:8761" }
+  ],
+  "item": [
+    {
+      "name": "Cliente",
+      "item": [
+        {
+          "name": "Crear cliente",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{gateway}}/api/clientes", "host": ["{{gateway}}"], "path": ["api", "clientes"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Lucia\",\n  \"apellidos\": \"Torres Diaz\",\n  \"direccion\": \"Av. Central 100\",\n  \"telefono\": \"955443322\",\n  \"nroDni\": \"71222333\",\n  \"estado\": \"ACTIVO\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar clientes",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gateway}}/api/clientes", "host": ["{{gateway}}"], "path": ["api", "clientes"] }
+          }
+        },
+        {
+          "name": "Obtener cliente por id",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gateway}}/api/clientes/1", "host": ["{{gateway}}"], "path": ["api", "clientes", "1"] }
+          }
+        },
+        {
+          "name": "Actualizar cliente",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{gateway}}/api/clientes/1", "host": ["{{gateway}}"], "path": ["api", "clientes", "1"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Gabriel\",\n  \"apellidos\": \"Haro Vargas\",\n  \"direccion\": \"Av. Nueva 500\",\n  \"telefono\": \"987654321\",\n  \"nroDni\": \"70123456\",\n  \"estado\": \"ACTIVO\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar cliente",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{gateway}}/api/clientes/3", "host": ["{{gateway}}"], "path": ["api", "clientes", "3"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Servicio",
+      "item": [
+        {
+          "name": "Crear servicio",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{gateway}}/api/servicios", "host": ["{{gateway}}"], "path": ["api", "servicios"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Terapia fisica\",\n  \"estado\": \"ACTIVO\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar servicios",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gateway}}/api/servicios", "host": ["{{gateway}}"], "path": ["api", "servicios"] }
+          }
+        },
+        {
+          "name": "Obtener servicio por id",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gateway}}/api/servicios/1", "host": ["{{gateway}}"], "path": ["api", "servicios", "1"] }
+          }
+        },
+        {
+          "name": "Actualizar servicio",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{gateway}}/api/servicios/1", "host": ["{{gateway}}"], "path": ["api", "servicios", "1"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Corte de cabello premium\",\n  \"estado\": \"ACTIVO\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar servicio",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{gateway}}/api/servicios/4", "host": ["{{gateway}}"], "path": ["api", "servicios", "4"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reserva (comunicacion entre microservicios)",
+      "item": [
+        {
+          "name": "Reservar (crear reserva)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{gateway}}/api/reservas", "host": ["{{gateway}}"], "path": ["api", "reservas"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": 1,\n  \"servicioId\": 1,\n  \"cantidad\": 1\n}"
+            },
+            "description": "Crea una reserva. La respuesta incluye los datos completos del cliente y del servicio, obtenidos de los otros microservicios mediante OpenFeign."
+          }
+        },
+        {
+          "name": "Historial de reservas",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gateway}}/api/reservas", "host": ["{{gateway}}"], "path": ["api", "reservas"] }
+          }
+        },
+        {
+          "name": "Obtener reserva por id",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gateway}}/api/reservas/1", "host": ["{{gateway}}"], "path": ["api", "reservas", "1"] }
+          }
+        },
+        {
+          "name": "Confirmar reserva (cambiar estado)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{gateway}}/api/reservas/1/estado", "host": ["{{gateway}}"], "path": ["api", "reservas", "1", "estado"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"CONFIRMADA\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Infraestructura y resiliencia",
+      "item": [
+        {
+          "name": "Eureka - dashboard",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{eureka}}", "host": ["{{eureka}}"] },
+            "description": "Muestra los microservicios registrados en Eureka."
+          }
+        },
+        {
+          "name": "Actuator health (reserva-service)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:8084/actuator/health", "host": ["http://localhost:8084"], "path": ["actuator", "health"] }
+          }
+        },
+        {
+          "name": "Actuator info (reserva-service)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:8084/actuator/info", "host": ["http://localhost:8084"], "path": ["actuator", "info"] }
+          }
+        },
+        {
+          "name": "PRUEBA Circuit Breaker (apagar servicio-service)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gateway}}/api/reservas", "host": ["{{gateway}}"], "path": ["api", "reservas"] },
+            "description": "Detén servicio-service (o cliente-service) y ejecuta esta peticion. La reserva debe responder igual, pero con el servicio/cliente mostrando el mensaje del fallback (\"Servicio temporal no disponible\" / \"Cliente temporal no disponible\"). Demuestra el Circuit Breaker + Retry."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+server:
+  port: 8084
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/bd_reserva_dev?createDatabaseIfNotExist=true
+    username: root
+    password:

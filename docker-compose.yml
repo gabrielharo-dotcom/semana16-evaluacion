@@ -1,0 +1,182 @@
+# ============================================================================
+#  Sistema de Reservas - Arquitectura de microservicios (Evaluacion 04)
+#  Levanta toda la solucion con un solo comando:  docker compose up --build
+# ============================================================================
+services:
+
+  # ---------------------- Bases de datos (una por microservicio) ------------
+  mysql-cliente:
+    image: mysql:8.0
+    container_name: mysql-cliente
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: bd_cliente_dev
+    ports:
+      - "3307:3306"
+    volumes:
+      - data-cliente:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [reservas-net]
+
+  mysql-servicio:
+    image: mysql:8.0
+    container_name: mysql-servicio
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: bd_servicio_dev
+    ports:
+      - "3308:3306"
+    volumes:
+      - data-servicio:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [reservas-net]
+
+  mysql-reserva:
+    image: mysql:8.0
+    container_name: mysql-reserva
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: bd_reserva_dev
+    ports:
+      - "3309:3306"
+    volumes:
+      - data-reserva:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [reservas-net]
+
+  # ---------------------- Configuracion centralizada ------------------------
+  config-server:
+    build:
+      context: .
+      dockerfile: config-server/Dockerfile
+    container_name: config-server
+    ports:
+      - "8888:8888"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/8888'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks: [reservas-net]
+
+  # ---------------------- Descubrimiento de servicios -----------------------
+  eureka-server:
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/8761'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks: [reservas-net]
+
+  # ---------------------- API Gateway ---------------------------------------
+  gateway-service:
+    build:
+      context: .
+      dockerfile: gateway-service/Dockerfile
+    container_name: gateway-service
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    restart: on-failure
+    networks: [reservas-net]
+
+  # ---------------------- Microservicios de negocio -------------------------
+  cliente-service:
+    build:
+      context: .
+      dockerfile: cliente-service/Dockerfile
+    container_name: cliente-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:8888
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-cliente:3306/bd_cliente_dev?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+    depends_on:
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      mysql-cliente:
+        condition: service_healthy
+    restart: on-failure
+    networks: [reservas-net]
+
+  servicio-service:
+    build:
+      context: .
+      dockerfile: servicio-service/Dockerfile
+    container_name: servicio-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:8888
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-servicio:3306/bd_servicio_dev?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+    depends_on:
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      mysql-servicio:
+        condition: service_healthy
+    restart: on-failure
+    networks: [reservas-net]
+
+  reserva-service:
+    build:
+      context: .
+      dockerfile: reserva-service/Dockerfile
+    container_name: reserva-service
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:8888
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-reserva:3306/bd_reserva_dev?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+    depends_on:
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      mysql-reserva:
+        condition: service_healthy
+    restart: on-failure
+    networks: [reservas-net]
+
+networks:
+  reservas-net:
+    driver: bridge
+
+volumes:
+  data-cliente:
+  data-servicio:
+  data-reserva:

@@ -1,0 +1,19 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+mensaje:
+  texto: Configuracion obtenida desde Config Server para Reserva Service
+
+# Datos que expone /actuator/info
+management:
+  info:
+    env:
+      enabled: true
+info:
+  app:
+    name: reserva-service
+    description: Microservicio de reservas que consume cliente-service y servicio-service
+    version: 1.0.0

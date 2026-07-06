@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: cliente-service
+  profiles:
+    active: dev
+  config:
+    import: optional:configserver:http://localhost:8888
+
+# Configuracion Eureka (local; el resto viene del Config Server)
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+  instance:
+    prefer-ip-address: true
+
+# Observabilidad: Actuator + Prometheus
+# - expone todos los endpoints de Actuator (health, metrics, prometheus, ...)
+# - health con detalle completo
+# - habilita el registro Prometheus en /actuator/prometheus
+# - etiqueta cada metrica con application=<nombre> para distinguir servicios en Grafana
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}

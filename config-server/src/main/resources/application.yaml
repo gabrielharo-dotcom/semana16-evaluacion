@@ -1,0 +1,17 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+  # Perfil "native": el Config Server lee las configuraciones desde su propio
+  # classpath (carpeta src/main/resources/config-repo) en lugar de un repositorio
+  # Git. Esto hace que todo el sistema sea autocontenido y funcione sin internet,
+  # ideal para levantarlo con Docker Compose.
+  profiles:
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: classpath:/config-repo/
